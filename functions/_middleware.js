@@ -2,6 +2,11 @@
 // 由 Harbor 的 `npm run build:middleware` 產生，請勿手動編輯。
 // 已寫入 Harbor 網址 https://harbor-1wk.pages.dev、slug tensift、豁免路徑 /api/health；只需設定 secret HARBOR_PREVIEW_SECRET。
 
+// shared/escape-html.ts
+function escapeHtml(value) {
+  return value.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll('"', "&quot;").replaceAll("'", "&#39;");
+}
+
 // shared/cookie.ts
 function readCookie(header, name) {
   if (header === null) return null;
@@ -17,6 +22,11 @@ function readCookie(header, name) {
     }
   }
   return null;
+}
+
+// shared/is-record.ts
+function isRecord(value) {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
 // shared/runtime-config.ts
@@ -62,9 +72,6 @@ function parseBanner(value) {
   if (value.severity !== "info" && value.severity !== "warn") return void 0;
   if (!isNullableString(value.expiresAt)) return void 0;
   return { message: value.message, severity: value.severity, expiresAt: value.expiresAt };
-}
-function isRecord(value) {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 function isNullableString(value) {
   return value === null || typeof value === "string";
@@ -149,6 +156,8 @@ function isBlockedIpLiteral(hostname) {
   if (matchesPrefix(ipv6, [8193, 2], 48)) return true;
   if (matchesPrefix(ipv6, [8193, 16], 28)) return true;
   if (matchesPrefix(ipv6, [8193, 32], 28)) return true;
+  if (matchesPrefix(ipv6, [8194], 16)) return true;
+  if (matchesPrefix(ipv6, [16383], 20)) return true;
   if (matchesPrefix(ipv6, [256, 0, 0, 0], 64)) return true;
   return (first & 57344) !== 8192;
 }
@@ -503,15 +512,9 @@ ${eta}
     headers: {
       "content-type": "text/html; charset=utf-8",
       "retry-after": String(retryAfter),
-      "cache-control": "no-store",
-      "x-content-type-options": "nosniff",
-      "x-frame-options": "DENY",
-      "content-security-policy": "default-src 'none'; style-src 'unsafe-inline'; frame-ancestors 'none'"
+      "cache-control": "no-store"
     }
   });
-}
-function escapeHtml(value) {
-  return value.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll('"', "&quot;");
 }
 export {
   onRequest
